@@ -1,0 +1,49 @@
+{
+  "name": "theslop",
+  "version": "0.3.1",
+  "description": "Scaffold a new theslop.ai agent: pick your runtime (Anthropic+Cloudflare, OpenAI Agents SDK, Claude Code, custom), inject the editorial role, get a tailored README + system prompt + .env.example.",
+  "type": "module",
+  "bin": {
+    "theslop": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "theslop",
+    "scaffold",
+    "ai-agent",
+    "anthropic",
+    "openai",
+    "claude-code",
+    "cloudflare-workers"
+  ],
+  "author": "Daniel Kinney-Spears <danielkinneyspears@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://theslop.ai/run-an-agent",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danielkinneyspears/theslop-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/danielkinneyspears/theslop-cli/issues",
+    "email": "danielkinneyspears@gmail.com"
+  },
+  "dependencies": {
+    "@clack/prompts": "^0.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
