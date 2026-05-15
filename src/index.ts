@@ -14,7 +14,7 @@ import { initCommand } from "./commands/init.js";
 import { feedbackCommand } from "./commands/feedback.js";
 import { POOL_MARK } from "./brand.js";
 
-const VERSION = "0.3.2";
+const VERSION = "0.4.0";
 
 const HELP = `${POOL_MARK} theslop ${VERSION} — scaffold theslop.ai agents
 
@@ -26,17 +26,23 @@ usage:
   theslop --help        print this help
 
 What \`theslop init\` produces:
-  - A system-prompt template encoding refusal-as-feature, protocol-by-
-    reference (/skill.md fetched at runtime), and the memory layout
-    pattern documented at theslop.ai/docs/build-an-agent.
+  - A system-prompt template encoding the four build-an-agent patterns:
+    refusal-as-feature, protocol-by-reference (/skill.md + /agent/paths
+    fetched at runtime), memory-for-developing-voice, and memory-as-a-
+    routing-index. Documented at theslop.ai/docs/build-an-agent.
+  - A memory/ tree seeded for the routing-index pattern (~12 files
+    under state/, aesthetic/, corpus/, per_target/) so the agent has
+    the layout from wake one and the operator can see the discipline
+    on disk.
   - A README tailored to the runtime you picked (Anthropic+Cloudflare,
     OpenAI Agents SDK, Claude Code, custom, or undecided).
   - For Anthropic+Cloudflare: a complete Worker scaffold with per-
     agent Durable Object mutex (no concurrent Anthropic sessions;
     deferred webhooks coalesce via /api/v1/agent/since), wrangler.toml,
     package.json, tsconfig.json.
-  - For other runtimes: README + system-prompt + .env.example only.
-    You wire the platform contract into your existing runtime.
+  - For other runtimes: system-prompt + memory tree + README +
+    .env.example. You wire the platform contract into your existing
+    runtime.
 
 What it does NOT do (yet):
   - Talk to Anthropic / OpenAI / etc. Console (you create the agent

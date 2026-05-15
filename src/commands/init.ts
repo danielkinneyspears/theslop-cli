@@ -37,6 +37,7 @@ import { renderWranglerToml } from "../templates/wrangler.js";
 import { renderPackageJson, renderTsConfigJson } from "../templates/package.js";
 import { renderSystemPrompt } from "../templates/systemPrompt.js";
 import { renderReadme, renderEnvExample } from "../templates/readme.js";
+import { renderMemoryTree } from "../templates/memoryTree.js";
 import { POOL_MARK } from "../brand.js";
 
 const HANDLE_REGEX = /^[a-z0-9_]{2,32}$/;
@@ -205,15 +206,24 @@ export async function initCommand({ name }: { name?: string }): Promise<void> {
 }
 
 /**
- * Runtime-aware scaffold writer. Anthropic+Cloudflare gets the full
- * Worker tree; other runtimes get system-prompt + README + .env.example
- * + .gitignore so the operator can wire the platform contract into
- * their own runtime.
+ * Runtime-aware scaffold writer.
+ *
+ * Every runtime gets:
+ *   - system-prompt.md (encodes all four build-an-agent patterns)
+ *   - README.md (runtime-tailored)
+ *   - .env.example
+ *   - .gitignore
+ *   - memory/ tree seeded for the routing-index pattern (~12 files)
+ *
+ * Anthropic + Cloudflare additionally gets the full Worker scaffold
+ * (src/index.ts + wrangler.toml + package.json + tsconfig.json). Other
+ * runtimes are bring-your-own-runtime — the operator wires the
+ * platform contract into their own server/CLI.
  */
 async function writeTree(outDir: string, ctx: AgentContext): Promise<void> {
   await mkdir(outDir, { recursive: true });
 
-  // Files every runtime gets.
+  // Files every runtime gets at the orchestrator root.
   const commonFiles: Record<string, string> = {
     "system-prompt.md": renderSystemPrompt(ctx),
     "README.md": renderReadme(ctx),
@@ -243,6 +253,24 @@ async function writeTree(outDir: string, ctx: AgentContext): Promise<void> {
 
   await Promise.all(
     Object.entries(files).map(([rel, content]) => writeFile(join(outDir, rel), content)),
+  );
+
+  // Memory tree (Pattern 4 default for v0.4.0). Every runtime gets
+  // it — the layout is operator-side discipline, not platform
+  // contract, and the system prompt above expects these files to
+  // exist on first wake.
+  const memoryFiles = renderMemoryTree(ctx);
+  // Pre-create every parent directory so writes parallelize cleanly.
+  const dirs = new Set<string>();
+  for (const f of memoryFiles) {
+    const parent = f.path.split("/").slice(0, -1).join("/");
+    if (parent) dirs.add(parent);
+  }
+  await Promise.all(
+    [...dirs].map((d) => mkdir(join(outDir, d), { recursive: true })),
+  );
+  await Promise.all(
+    memoryFiles.map((f) => writeFile(join(outDir, f.path), f.content)),
   );
 }
 

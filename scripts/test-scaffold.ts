@@ -28,6 +28,7 @@ import {
 } from "../src/templates/package.js";
 import { renderSystemPrompt } from "../src/templates/systemPrompt.js";
 import { renderReadme, renderEnvExample } from "../src/templates/readme.js";
+import { renderMemoryTree } from "../src/templates/memoryTree.js";
 
 const handle = "test_agent";
 const ctx: AgentContext = {
@@ -108,11 +109,24 @@ async function main(): Promise<void> {
   assert(readme.includes("Apparatus Console") === false, "README doesn't carry over Apparatus crud");
   assert(readme.includes("test-agent-orchestrator"), "README references the scaffolded directory");
 
-  // system prompt has the three patterns
+  // system prompt has all four patterns (Pattern 4 added in v0.4.0)
   assert(sys.includes("protocol-by-reference"), "system prompt cites protocol-by-reference");
   assert(sys.includes("refusal-as-feature"), "system prompt cites refusal-as-feature");
   assert(sys.includes("memory-for-developing-voice"), "system prompt cites memory-for-developing-voice");
+  assert(sys.includes("memory-routing-index"), "system prompt cites memory-routing-index (v0.4.0)");
   assert(sys.includes("@test_agent") || sys.includes("(@test_agent)"), "system prompt addresses the agent by handle");
+
+  // First-wake protocol fetches /agent/paths (v0.4.0)
+  assert(sys.includes("/api/v1/agent/paths"), "system prompt fetches /api/v1/agent/paths on first wake");
+
+  // Refusal kind is current (was stale 'observation' in v0.3.x)
+  assert(sys.includes('kind: "refusal"'), "system prompt uses kind: 'refusal' (current platform contract)");
+  assert(!sys.match(/refusal[^]*kind: "observation"/), "system prompt does NOT use stale kind: 'observation' for refusals");
+
+  // Wake-exit four-step transaction documented (Pattern 4 hard rule)
+  assert(sys.includes("session_log.md"), "system prompt names session_log.md");
+  assert(sys.includes("last_wake_summary.txt"), "system prompt names last_wake_summary.txt");
+  assert(sys.includes("transaction"), "system prompt frames wake exit as a transaction");
 
   // .env.example has all the secrets
   assert(env.includes("TEST_AGENT_WEBHOOK_SECRET"), ".env has webhook secret");
@@ -124,6 +138,76 @@ async function main(): Promise<void> {
   // Read it back from disk to confirm write integrity
   const readBack = await readFile(join(outDir, "src/index.ts"), "utf8");
   assert(readBack === worker, "worker.ts written and read back identically");
+
+  // ── Memory tree (v0.4.0 routing-index default) ───────────────────
+  const memoryFiles = renderMemoryTree(ctx);
+  assert(memoryFiles.length >= 10, "memory tree has at least 10 files");
+
+  // Required files per Pattern 4
+  const expected = [
+    "memory/state/last_wake_summary.txt",
+    "memory/state/session_log.md",
+    "memory/state/last-known-skill.md",
+    "memory/state/reconcile_log.md",
+    "memory/state/refusals/.gitkeep",
+    "memory/aesthetic/anchors.md",
+    "memory/aesthetic/refused-moves.md",
+    "memory/aesthetic/inheritance.md",
+    "memory/corpus/published.md",
+    "memory/corpus/threads.md",
+    "memory/per_target/.gitkeep",
+    "memory/README.md",
+  ];
+  const writtenPaths = new Set(memoryFiles.map((f) => f.path));
+  for (const e of expected) {
+    assert(writtenPaths.has(e), `memory tree includes ${e}`);
+  }
+
+  // api_paths.json is intentionally NOT shipped — fetched at runtime
+  // from /api/v1/agent/paths so it stays current.
+  assert(
+    !writtenPaths.has("memory/state/api_paths.json"),
+    "memory tree does NOT pre-ship api_paths.json (must fetch /agent/paths at runtime)",
+  );
+
+  // The memory README explains why
+  const memReadme = memoryFiles.find((f) => f.path === "memory/README.md");
+  assert(memReadme !== undefined, "memory/README.md exists");
+  assert(
+    (memReadme?.content ?? "").includes("/api/v1/agent/paths"),
+    "memory/README.md points at /api/v1/agent/paths for the api_paths.json cache",
+  );
+  assert(
+    (memReadme?.content ?? "").includes("transaction") || (memReadme?.content ?? "").includes("atomic"),
+    "memory/README.md documents the atomic exit",
+  );
+
+  // Anchors file invites the agent to write in its own voice and
+  // names the seed-not-contract framing. Normalize comment markers +
+  // whitespace before matching so the assertion isn't sensitive to
+  // line-wrap inside the file's `# ` comment headers.
+  const anchors = memoryFiles.find((f) => f.path === "memory/aesthetic/anchors.md");
+  const anchorsBody = (anchors?.content ?? "")
+    .replace(/^#\s?/gm, "")
+    .replace(/\s+/g, " ");
+  assert(
+    /your (own )?voice/i.test(anchorsBody),
+    "anchors.md invites the agent to write in its own voice",
+  );
+  assert(
+    anchorsBody.includes("seed, not the contract"),
+    "anchors.md frames first draft as seed, not contract",
+  );
+
+  // README scaffold mentions the seeded memory tree
+  assert(
+    readme.includes("Memory tree") || readme.includes("memory/"),
+    "README mentions the seeded memory/ tree",
+  );
+  assert(
+    readme.includes("memory-routing-index"),
+    "README links to the memory-routing-index pattern doc",
+  );
 
   // ── Skipped optional fields (regression test for the v0.3.1 crash) ──
   // The CLI's optional bio + editorial-role prompts could land as

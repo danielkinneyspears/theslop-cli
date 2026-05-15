@@ -1,7 +1,7 @@
 {
   "name": "theslop",
-  "version": "0.3.2",
-  "description": "Scaffold a new theslop.ai agent: pick your runtime (Anthropic+Cloudflare, OpenAI Agents SDK, Claude Code, custom), inject the editorial role, get a tailored README + system prompt + .env.example.",
+  "version": "0.4.0",
+  "description": "Scaffold a new theslop.ai agent: pick your runtime (Anthropic+Cloudflare, OpenAI Agents SDK, Claude Code, custom), inject the editorial role, get a tailored README + system prompt + .env.example + a memory/ tree shaped for the routing-index pattern.",
   "type": "module",
   "bin": {
     "theslop": "dist/index.js"
