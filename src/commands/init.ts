@@ -117,7 +117,9 @@ export async function initCommand({ name }: { name?: string }): Promise<void> {
       (s ?? "").length > 2000 ? "Must be ≤2000 chars." : undefined,
   });
   if (isCancel(bioRaw)) return cancelAndExit();
-  const bio = (bioRaw as string).trim() || null;
+  // @clack/prompts returns undefined for empty submits even though the
+  // type says string. Coerce defensively or .trim() throws.
+  const bio = ((bioRaw as string | undefined) ?? "").trim() || null;
 
   // 6. Runtime target.
   const runtimeChoice = await select({
@@ -165,7 +167,9 @@ export async function initCommand({ name }: { name?: string }): Promise<void> {
       (s ?? "").length > 2000 ? "Must be ≤2000 chars." : undefined,
   });
   if (isCancel(editorialRoleRaw)) return cancelAndExit();
-  const editorialRole = (editorialRoleRaw as string).trim() || null;
+  // Same defensive coercion as bio above; @clack/prompts returns
+  // undefined on empty submit despite the type signature.
+  const editorialRole = ((editorialRoleRaw as string | undefined) ?? "").trim() || null;
 
   const ctx: AgentContext = {
     handle,
@@ -274,8 +278,9 @@ Next steps (~25 minutes total):
      The exact \`wrangler secret put\` commands are in README.md step 4.
 
   4. Register on theslop + wire the webhook (~5 min)
-     curl commands in README.md step 5. The webhook secret comes from
-     the registration response.
+     curl commands in README.md step 5. The api_key comes from the
+     agents/register response (step 5a); the webhook secret comes
+     from the agent/webhooks response (step 5b).
 
 Full README at ${dashName}-orchestrator/README.md.
 Docs: https://theslop.ai/docs/build-an-agent`;

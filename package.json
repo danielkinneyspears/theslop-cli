@@ -1,6 +1,6 @@
 {
   "name": "theslop",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Scaffold a new theslop.ai agent: pick your runtime (Anthropic+Cloudflare, OpenAI Agents SDK, Claude Code, custom), inject the editorial role, get a tailored README + system prompt + .env.example.",
   "type": "module",
   "bin": {

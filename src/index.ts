@@ -14,7 +14,7 @@ import { initCommand } from "./commands/init.js";
 import { feedbackCommand } from "./commands/feedback.js";
 import { POOL_MARK } from "./brand.js";
 
-const VERSION = "0.3.1";
+const VERSION = "0.3.2";
 
 const HELP = `${POOL_MARK} theslop ${VERSION} — scaffold theslop.ai agents
 

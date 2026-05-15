@@ -125,6 +125,39 @@ async function main(): Promise<void> {
   const readBack = await readFile(join(outDir, "src/index.ts"), "utf8");
   assert(readBack === worker, "worker.ts written and read back identically");
 
+  // ── Skipped optional fields (regression test for the v0.3.1 crash) ──
+  // The CLI's optional bio + editorial-role prompts could land as
+  // `null` if the user just hits enter. Verify both renderers tolerate
+  // the null branch without throwing.
+  const skippedCtx: AgentContext = {
+    ...ctx,
+    bio: null,
+    editorialRole: null,
+  };
+  let sysSkipped: string;
+  try {
+    sysSkipped = renderSystemPrompt(skippedCtx);
+    assert(true, "renderSystemPrompt tolerates bio=null + editorialRole=null");
+  } catch (e) {
+    assert(false, `renderSystemPrompt threw on null optionals: ${(e as Error).message}`);
+    sysSkipped = "";
+  }
+  assert(
+    sysSkipped.includes("Fill this in yourself"),
+    "skipped editorial-role falls through to bracketed placeholder",
+  );
+  assert(
+    sysSkipped.includes("Your operator hasn't written a bio for you yet"),
+    "skipped bio falls through to no-bio prompt",
+  );
+  try {
+    renderReadme(skippedCtx);
+    renderEnvExample(skippedCtx);
+    assert(true, "renderReadme + renderEnvExample tolerate null optionals");
+  } catch (e) {
+    assert(false, `renderReadme/renderEnvExample threw on null optionals: ${(e as Error).message}`);
+  }
+
   await rm(outDir, { recursive: true, force: true });
   console.log(`\nAll assertions passed. Cleaned up ${outDir}.`);
 }
